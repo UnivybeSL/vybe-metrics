@@ -16,3 +16,9 @@ export const COMPLETION_MIN_ENROLLMENT_AGE_DAYS = 14;
 
 export const SESSION_COOKIE = "uv_session";
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+
+/** An in-progress enrollment with no activity for this many days is "Stalled". */
+export const STALLED_AFTER_DAYS = 30;
+
+/** Rows per page on the student and enrolled-student tables. */
+export const PAGE_SIZE = 25;

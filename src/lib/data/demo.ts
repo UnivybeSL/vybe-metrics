@@ -1,4 +1,5 @@
 import "server-only";
+import { PAGE_SIZE } from "../config";
 import { bucketLabel, type DateRange } from "../range";
 import type { CoinFlowPoint, CourseRow, DataSource, Kpi, Point } from "./types";
 
@@ -79,7 +80,9 @@ function courseRows(range: DateRange): CourseRow[] {
       enrollments,
       completions: Math.round(enrollments * rate * 0.8),
       completionRate: rate,
-      revenue: isPaid ? enrollments * 150 : 0,
+      revenue: isPaid ? Math.round(enrollments * 0.6) * 150 : 0,
+      packUnlocks: isPaid ? Math.round(enrollments * 0.4) : 0,
+      packRevenue: isPaid ? Math.round(enrollments * 0.4) * 100 : 0,
       coinsAwarded: Math.round(enrollments * rate) * 100,
     };
   }).sort((a, b) => b.enrollments - a.enrollments);
@@ -104,7 +107,8 @@ export const demoSource: DataSource = {
     };
   },
 
-  async getUsers(range, search) {
+  async getUsers(range, query) {
+    const search = query.search;
     const signupSeries = series(range, 2, 35);
     const r = rng(99);
     const users = Array.from({ length: 30 }, (_, i) => {
@@ -118,6 +122,7 @@ export const demoSource: DataSource = {
         lastActiveAt: r() > 0.2 ? new Date(joined.getTime() + r() * 5 * 3_600_000).toISOString() : null,
         coinBalance: Math.round(r() * 30) * 100,
         enrollments: Math.round(r() * 4),
+        completed: 0,
       };
     }).filter((u) => !search || `${u.name} ${u.email}`.toLowerCase().includes(search.toLowerCase()));
     const newUsers = sum(signupSeries);
@@ -127,7 +132,9 @@ export const demoSource: DataSource = {
       newUsers: kpi(newUsers, 12),
       activeUsers: kpi(Math.round(newUsers * 3.2), 14),
       signupSeries,
-      users,
+      users: users.slice((query.page - 1) * PAGE_SIZE, query.page * PAGE_SIZE),
+      matching: users.length,
+      courseOptions: [],
     };
   },
 
@@ -142,8 +149,30 @@ export const demoSource: DataSource = {
     const r = rng(5);
     return {
       revenue,
-      courseRevenue: kpi(Math.round(total * 0.7), 21),
-      resourceRevenue: kpi(Math.round(total * 0.3), 22),
+      courseRevenue: kpi(Math.round(total * 0.45), 21),
+      coursePackRevenue: kpi(Math.round(total * 0.3), 23),
+      resourceRevenue: kpi(Math.round(total * 0.25), 22),
+      coursePacks: {
+        packsSold: kpi(Math.round((total * 0.3) / 500), 31),
+        unlocksSpent: kpi(Math.round(((total * 0.3) / 500) * 3.2), 32),
+        unlocksSpentValue: kpi(Math.round(total * 0.3 * 0.64), 33),
+        unlocksForfeited: kpi(6, 34),
+        forfeitedValue: kpi(600, 35),
+        promoDiscounts: kpi(1_250, 36),
+        unspentUnlocks: 148,
+        unspentValue: 14_800,
+        lapsed: { count: 1, leones: 500 },
+        lapsedPacks: [
+          {
+            id: "1",
+            userName: NAMES[2],
+            description: "Semester Starter (5 unlocks)",
+            amount: 500,
+            status: "lapsed",
+            createdAt: new Date(range.end.getTime() - 3 * 86_400_000).toISOString(),
+          },
+        ],
+      },
       payouts,
       netRevenue: { value: revenue.value - payouts.value, previous: revenue.previous - payouts.previous },
       pendingPayouts: { count: 6, leones: 840 },
@@ -156,7 +185,9 @@ export const demoSource: DataSource = {
       recentPayments: Array.from({ length: 12 }, (_, i) => ({
         id: String(i + 1),
         userName: NAMES[i % NAMES.length],
-        description: r() > 0.4 ? `Course: ${COURSES[i % COURSES.length]}` : "Resource access pack (20)",
+        description: [`Course: ${COURSES[i % COURSES.length]}`, "Course pack: Semester Starter (5 unlocks)", "Resource access pack (20)"][
+          Math.floor(r() * 3)
+        ],
         amount: Math.round(r() * 20 + 1) * 50,
         status: r() > 0.15 ? "paid" : "pending",
         createdAt: new Date(range.end.getTime() - i * 2.5 * 3_600_000).toISOString(),
@@ -193,20 +224,20 @@ export const demoSource: DataSource = {
   async getCourseDetail(id, range) {
     const course = courseRows(range).find((c) => c.id === id);
     if (!course) return null;
-    const r = rng(Number(id));
     return {
       course,
       enrollmentSeries: series(range, 40 + Number(id), 4),
       completionSeries: series(range, 50 + Number(id), 1.5),
-      recentEnrollments: Array.from({ length: 10 }, (_, i) => {
-        const done = r() > 0.5;
-        return {
-          userName: NAMES[(i + Number(id)) % NAMES.length],
-          enrolledAt: new Date(range.end.getTime() - i * 20 * 3_600_000).toISOString(),
-          progress: done ? 1 : Math.round(r() * 90) / 100,
-          completedAt: done ? new Date(range.end.getTime() - i * 5 * 3_600_000).toISOString() : null,
-        };
-      }),
     };
+  },
+
+  // Per-student and enrolled-student views are real-data only (agreed with the
+  // team): with no database they show an empty state instead of samples.
+  async getStudent() {
+    return null;
+  },
+
+  async getCourseStudents() {
+    return { rows: [], matching: 0 };
   },
 };

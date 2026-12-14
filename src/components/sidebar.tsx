@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, LayoutDashboard, LogOut, Users, Wallet } from "lucide-react";
+import { BookOpen, LayoutDashboard, LogOut, Mail, Users, Wallet } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -13,6 +13,7 @@ const NAV = [
   { href: "/users", label: "Users", icon: Users },
   { href: "/revenue", label: "Revenue & Vybecoins", icon: Wallet },
   { href: "/courses", label: "Courses", icon: BookOpen },
+  { href: "/outreach", label: "Outreach", icon: Mail },
 ];
 
 /** A floating pill that groups sidebar buttons, as in the reference frame. */

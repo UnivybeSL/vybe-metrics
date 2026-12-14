@@ -146,18 +146,37 @@ export function KpiGrid({ children }: { children: ReactNode }) {
   );
 }
 
+/** Shown in place of the real-data-only student views when no database is connected. */
+export function NeedsDatabase() {
+  return (
+    <div role="status" className="rounded-2xl border border-separator px-4 py-8 text-center text-sm text-muted">
+      No data — connect the database (<code>DATABASE_URL</code>) to see students&apos; courses and progress.
+    </div>
+  );
+}
+
 export function EmptyState({ children }: { children: ReactNode }) {
   return <p className="py-8 text-center text-sm text-muted">{children}</p>;
 }
 
-export function SimpleTable({ head, children, empty }: { head: string[]; children: ReactNode; empty?: boolean }) {
+export function SimpleTable({
+  head,
+  children,
+  empty,
+  emptyText = "Nothing in this period.",
+}: {
+  head: ReactNode[];
+  children: ReactNode;
+  empty?: boolean;
+  emptyText?: string;
+}) {
   return (
     <div className="-mx-2 overflow-x-auto">
       <table className="w-full min-w-[560px] text-left text-sm">
         <thead>
           <tr className="border-b border-separator text-xs text-muted">
             {head.map((h, i) => (
-              <th key={h} className={`px-2 py-2 font-medium ${i > 0 ? "text-right" : ""}`}>
+              <th key={i} className={`px-2 py-2 font-medium ${i > 0 ? "text-right" : ""}`}>
                 {h}
               </th>
             ))}
@@ -167,7 +186,7 @@ export function SimpleTable({ head, children, empty }: { head: string[]; childre
           {children}
         </tbody>
       </table>
-      {empty && <EmptyState>Nothing in this period.</EmptyState>}
+      {empty && <EmptyState>{emptyText}</EmptyState>}
     </div>
   );
 }

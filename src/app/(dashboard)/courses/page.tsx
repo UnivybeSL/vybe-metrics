@@ -40,7 +40,7 @@ async function CoursesContent({ searchParams }: { searchParams: PageProps<"/cour
         <BarTrend data={d.enrollmentSeries} format="number" />
       </Panel>
 
-      <Panel title="All courses" description={`Period figures for ${range.label}; completion rate is all-time. Enrollments under ${COMPLETION_MIN_ENROLLMENT_AGE_DAYS} days old are excluded from the headline rate.`}>
+      <Panel title="All courses" description={`Period figures for ${range.label}; completion rate is all-time. Revenue includes Course Pack unlocks, each valued at its pack's price ÷ unlocks. Enrollments under ${COMPLETION_MIN_ENROLLMENT_AGE_DAYS} days old are excluded from the headline rate.`}>
         <SimpleTable head={["Course", "Status", "Enrollments", "Completions", "Completion rate", "Revenue (Le)", "Vybecoins awarded"]} empty={d.courses.length === 0}>
           {d.courses.map((c) => (
             <tr key={c.id}>
@@ -55,7 +55,20 @@ async function CoursesContent({ searchParams }: { searchParams: PageProps<"/cour
               <td>{formatNumber(c.enrollments)}</td>
               <td>{formatNumber(c.completions)}</td>
               <td>{formatPercent(c.completionRate)}</td>
-              <td>{c.isPaid ? formatLeones(c.revenue) : <span className="text-muted">Free</span>}</td>
+              <td>
+                {c.isPaid || c.packUnlocks ? (
+                  <>
+                    {formatLeones(c.revenue + c.packRevenue)}
+                    {c.packUnlocks > 0 && (
+                      <span className="block text-xs text-muted">
+                        incl. {formatLeones(c.packRevenue)} from {formatNumber(c.packUnlocks)} pack {c.packUnlocks === 1 ? "unlock" : "unlocks"}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-muted">Free</span>
+                )}
+              </td>
               <td>{formatCoins(c.coinsAwarded)}</td>
             </tr>
           ))}

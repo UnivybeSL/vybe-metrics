@@ -68,7 +68,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
                       </span>
                     </span>
                     <span className="text-right text-xs tabular-nums">
-                      <span className="block font-semibold text-accent">{c.isPaid ? formatLeones(c.revenue) : "Free"}</span>
+                      <span className="block font-semibold text-accent">{c.isPaid || c.packUnlocks ? formatLeones(c.revenue + c.packRevenue) : "Free"}</span>
                       <span className="text-muted">{formatCoins(c.coinsAwarded)} awarded</span>
                     </span>
                   </Link>
